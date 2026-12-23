@@ -4,8 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Home Games Club — Учёт фишек</title>
-  <script src="https://jsdelivr.net"></script>
-  <style>
+   <style>
     :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --green: #22c55e; --red: #ef4444; --border: #334155; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
@@ -172,7 +171,7 @@
 </div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxsfRW5dKPsSB-sGf8ZnIdMowMtQo5nfh1XxFo8UyJ77YwCBsFJiAw8fzzMGkNrGs8QRA/exec'';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxsfRW5dKPsSB-sGf8ZnIdMowMtQo5nfh1XxFo8UyJ77YwCBsFJiAw8fzzMGkNrGs8QRA/exec';
 
   let me = null;
   let db = { players: [], sessions: [], users: [] };
@@ -283,42 +282,85 @@
   }
 
   function drawChart() {
-    const ids = Array.from(document.querySelectorAll('.cb-pl:checked')).map(el => el.value);
-    let maxLen = 0;
+    const ids = Array.from(document.querySelectorAll('.cb-pl:checked')).map(n => n.value);
+    const canvas = document.getElementById('mainChart');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
 
-    const sets = ids.map((pid, i) => {
+    const W = rect.width, H = rect.height;
+    const pad = { top: 28, right: 24, bottom: 34, left: 60 };
+    ctx.clearRect(0, 0, W, H);
+
+    let maxLen = 1, minVal = 0, maxVal = 100;
+    const series = ids.map((pid, i) => {
       const pl = db.players.find(x => x.id === pid);
       const list = db.sessions.filter(s => s.player_id === pid).sort((a, b) => a.session_num - b.session_num);
       if (list.length > maxLen) maxLen = list.length;
-
       let sum = 0;
-      const arr = [0];
-      list.forEach(s => { sum += s.net_coins; arr.push(sum); });
-
-      return {
-        label: pl ? pl.name : pid,
-        data: arr,
-        borderColor: PALETTE[i % PALETTE.length],
-        backgroundColor: PALETTE[i % PALETTE.length],
-        tension: 0.25,
-        fill: false
-      };
+      const pts = [0];
+      list.forEach(s => {
+        sum += s.net_coins;
+        pts.push(sum);
+        if (sum < minVal) minVal = sum;
+        if (sum > maxVal) maxVal = sum;
+      });
+      return { name: pl ? pl.name : pid, pts: pts, color: PALETTE[i % PALETTE.length] };
     });
 
-    const labels = Array.from({ length: maxLen + 1 }, (_, i) => i === 0 ? 'Старт' : `Игра #${i}`);
-    if (chartObj) chartObj.destroy();
-    chartObj = new Chart(document.getElementById('mainChart').getContext('2d'), {
-      type: 'line',
-      data: { labels, datasets: sets },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: '#f8fafc' } } },
-        scales: {
-          x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
-          y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
-        }
-      }
+    if (minVal === maxVal) { minVal -= 100; maxVal += 100; }
+    const range = maxVal - minVal;
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+    const toX = idx => pad.left + (idx / maxLen) * plotW;
+    const toY = val => pad.top + ((maxVal - val) / range) * plotH;
+
+    ctx.strokeStyle = '#334155';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px system-ui';
+    ctx.lineWidth = 1;
+
+    for (let g = 0; g <= 4; g++) {
+      const val = Math.round(minVal + (range * g) / 4);
+      const y = toY(val);
+      ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+      ctx.fillText(val, 8, y + 4);
+    }
+
+    const zeroY = toY(0);
+    ctx.strokeStyle = '#64748b';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.left, zeroY); ctx.lineTo(W - pad.right, zeroY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (let i = 0; i <= maxLen; i++) {
+      const x = toX(i);
+      ctx.fillText(i === 0 ? 'Старт' : '#' + i, x - 12, H - 10);
+    }
+
+    let legX = pad.left;
+    series.forEach(s => {
+      ctx.strokeStyle = s.color;
+      ctx.fillStyle = s.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      s.pts.forEach((v, idx) => {
+        const x = toX(idx), y = toY(v);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      s.pts.forEach((v, idx) => {
+        ctx.beginPath(); ctx.arc(toX(idx), toY(v), 4, 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.fillRect(legX, 8, 12, 12);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(s.name, legX + 16, 18);
+      legX += ctx.measureText(s.name).width + 34;
     });
   }
 
