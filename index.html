@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Покерный клуб — Учёт фишек и прогресс</title>
+  <title>Свой клуб — Учёт фишек и прогресса</title>
   <script src="https://jsdelivr.net"></script>
   <style>
     :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --green: #22c55e; --red: #ef4444; --border: #334155; }
@@ -41,7 +41,7 @@
     <div style="display:flex; flex-direction:column; gap:12px;">
       <input type="email" id="loginEmail" placeholder="Email" />
       <input type="password" id="loginPass" placeholder="Пароль" />
-      <button onclick="handleLogin()">Войти</button>
+      <button type="button" onclick="handleLogin()">Войти</button>
       <div id="loginError" class="neg"></div>
     </div>
   </div>
@@ -54,8 +54,8 @@
         <span class="muted">Вы вошли как: <b id="currentUserEmail"></b> (<span id="currentUserRole" class="badge"></span>)</span>
       </div>
       <div class="flex">
-        <button class="secondary" onclick="loadAllData()">Обновить данные</button>
-        <button class="danger" onclick="logout()">Выйти</button>
+        <button type="button" class="secondary" onclick="loadAllData()">Обновить данные</button>
+        <button type="button" class="danger" onclick="logout()">Выйти</button>
       </div>
     </div>
 
@@ -64,8 +64,8 @@
       <div class="between">
         <h3>Кривая прогресса по номерам сессий (накопительный итог фишек)</h3>
         <div class="flex">
-          <button class="secondary" onclick="toggleAllPlayers(true)">Выбрать всех</button>
-          <button class="secondary" onclick="toggleAllPlayers(false)">Снять выбор</button>
+          <button type="button" class="secondary" onclick="toggleAllPlayers(true)">Выбрать всех</button>
+          <button type="button" class="secondary" onclick="toggleAllPlayers(false)">Снять выбор</button>
         </div>
       </div>
       <div id="playerCheckboxes" class="flex" style="margin: 12px 0;"></div>
@@ -128,7 +128,7 @@
           <h4>1. Добавить нового игрока (лимит 30)</h4>
           <div class="flex">
             <input type="text" id="newPlayerName" placeholder="Игровой никнейм" />
-            <button onclick="createPlayer()">Добавить игрока</button>
+            <button type="button" onclick="createPlayer()">Добавить игрока</button>
           </div>
         </div>
         <div style="grid-column: span 2;">
@@ -139,7 +139,7 @@
             <input type="number" id="sessionBuyIn" placeholder="Закупка (фишки)" />
             <input type="number" id="sessionCoinsOut" placeholder="Выход (фишки)" />
             <input type="number" step="0.1" id="sessionHours" placeholder="Часы (напр. 3.5)" />
-            <button onclick="createSession()">Сохранить сессию</button>
+            <button type="button" onclick="createSession()">Сохранить сессию</button>
           </div>
         </div>
       </div>
@@ -148,7 +148,7 @@
     <!-- БЛОК 5: ПАНЕЛЬ SUPERADMIN (БЕЗОПАСНОЕ УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЯМИ) -->
     <div id="superAdminPanel" class="card hidden">
       <h3>Панель суперадмина: пользователи, роли и блокировки</h3>
-      <p class="muted">Пароли хранятся только в виде SHA-256 хэшей. Чтобы изменить роль или заблокировать пользователя, нажмите «Изменить» в таблице ниже (поле пароля можно оставить пустым, если менять его не нужно).</p>
+      <p class="muted">Пароли хранятся только в виде SHA-256 хэшей. Чтобы изменить роль или заблокировать пользователя, нажмите «Изменить» в таблице ниже.</p>
       <div class="flex" style="margin-bottom: 16px;">
         <input type="hidden" id="uEditHash" />
         <input type="email" id="uEmail" placeholder="Email нового пользователя" />
@@ -162,7 +162,7 @@
           <option value="">Без привязки к игроку</option>
         </select>
         <label class="pill"><input type="checkbox" id="uBlocked" /> Заблокирован</label>
-        <button onclick="saveUserAccount()">Сохранить</button>
+        <button type="button" onclick="saveUserAccount()">Сохранить</button>
         <button type="button" class="secondary" onclick="resetUserForm()">Сброс</button>
       </div>
       <table>
@@ -183,7 +183,7 @@
 </div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxsfRW5dKPsSB-sGf8ZnIdMowMtQo5nfh1XxFo8UyJ77YwCBsFJiAw8fzzMGkNrGs8QRA/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxsfRW5dKPsSB-sGf8ZnIdMowMtQo5nfh1XxFo8UyJ77YwCBsFJiAw8fzzMGkNrGs8QRA/exec'';
 
   let currentUser = null;
   let state = { players: [], sessions: [], users: [] };
@@ -191,26 +191,41 @@
   const COLORS = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#a855f7','#ec4899','#14b8a6','#f97316','#6366f1','#84cc16'];
 
   async function apiCall(action, payload = {}) {
-    const auth = JSON.parse(localStorage.getItem('poker_auth') || '{}');
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action, auth, payload })
-    });
-    return await res.json();
+    try {
+      const auth = JSON.parse(localStorage.getItem('poker_auth') || '{}');
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, auth, payload })
+      });
+      return await res.json();
+    } catch (err) {
+      return { ok: false, error: 'Ошибка соединения с сервером: ' + err.message };
+    }
   }
 
   async function handleLogin() {
     const email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPass').value;
-    document.getElementById('loginError').innerText = 'Проверка...';
+    const errEl = document.getElementById('loginError');
+
+    if (!email || !password) {
+      errEl.innerText = 'Введите email и пароль';
+      return;
+    }
+
+    errEl.style.color = '#94a3b8';
+    errEl.innerText = 'Проверка доступа...';
     localStorage.setItem('poker_auth', JSON.stringify({ email, password }));
 
     const res = await apiCall('login');
     if (!res.ok) {
-      document.getElementById('loginError').innerText = res.error || 'Ошибка входа';
+      errEl.style.color = '#ef4444';
+      errEl.innerText = res.error || 'Ошибка входа';
       localStorage.removeItem('poker_auth');
       return;
     }
+    errEl.innerText = '';
     currentUser = res.user;
     initApp();
   }
@@ -223,10 +238,3 @@
   async function initApp() {
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('appView').classList.remove('hidden');
-    document.getElementById('currentUserEmail').innerText = currentUser.maskedEmail;
-    document.getElementById('currentUserRole').innerText = currentUser.role;
-    document.getElementById('sessionDate').value = new Date().toISOString().slice(0, 10);
-
-    if (currentUser.role === 'admin' || currentUser.role === 'superadmin') {
-      document.getElementById('adminPanel').classList.remove('hidden');
-    }
