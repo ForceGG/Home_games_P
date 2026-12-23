@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Свой клуб — Учёт фишек и прогресса</title>
+  <title>Home Games Club — Учёт фишек</title>
   <script src="https://jsdelivr.net"></script>
   <style>
     :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --green: #22c55e; --red: #ef4444; --border: #334155; }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 1200px; margin: 0 auto; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
-    h1, h2, h3, h4 { margin-top: 0; }
+    .container { max-width: 1150px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+    h2, h3, h4 { margin-top: 0; }
     input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 14px; }
     button { background: var(--accent); border: none; font-weight: 600; cursor: pointer; }
     button:hover { opacity: 0.9; }
     button.danger { background: var(--red); }
     button.secondary { background: #334155; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
     .flex { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .pos { color: var(--green); font-weight: 700; }
@@ -27,214 +27,469 @@
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
     .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: #0f172a; border: 1px solid var(--border); border-radius: 20px; cursor: pointer; font-size: 13px; }
-    .pill input { margin: 0; }
     .badge { padding: 2px 8px; border-radius: 6px; font-size: 12px; background: #334155; }
   </style>
 </head>
 <body>
 <div class="container">
 
-  <!-- ЭКРАН ВХОДА -->
-  <div id="loginView" class="card" style="max-width: 400px; margin: 80px auto;">
-    <h2>Вход в систему клуба</h2>
-    <p class="muted">Введите e-mail и клубный пароль, выданные администратором</p>
+  <div id="loginBox" class="card" style="max-width: 390px; margin: 70px auto;">
+    <h2>Вход в Home Games Club</h2>
+    <p class="muted">Укажите e-mail и клубный пароль</p>
     <div style="display:flex; flex-direction:column; gap:12px;">
-      <input type="email" id="loginEmail" placeholder="Email" />
-      <input type="password" id="loginPass" placeholder="Пароль" />
-      <button type="button" onclick="handleLogin()">Войти</button>
-      <div id="loginError" class="neg"></div>
+      <input type="email" id="inEmail" placeholder="Email" />
+      <input type="password" id="inPass" placeholder="Пароль" />
+      <button type="button" onclick="doLogin()">Войти</button>
+      <div id="errBox" class="neg"></div>
     </div>
   </div>
 
-  <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
-  <div id="appView" class="hidden">
+  <div id="mainBox" class="hidden">
     <div class="card between">
       <div>
-        <h2 style="margin-bottom:4px;">Учёт сессий и прогресс игроков (в фишках)</h2>
-        <span class="muted">Вы вошли как: <b id="currentUserEmail"></b> (<span id="currentUserRole" class="badge"></span>)</span>
+        <h2 style="margin-bottom:4px;">Home Games Club — Статистика в фишках</h2>
+        <span class="muted">Аккаунт: <b id="lblEmail"></b> (<span id="lblRole" class="badge"></span>)</span>
       </div>
       <div class="flex">
-        <button type="button" class="secondary" onclick="loadAllData()">Обновить данные</button>
-        <button type="button" class="danger" onclick="logout()">Выйти</button>
+        <button type="button" class="secondary" onclick="refreshAll()">Обновить</button>
+        <button type="button" class="danger" onclick="doLogout()">Выйти</button>
       </div>
     </div>
 
-    <!-- БЛОК 1: ГРАФИК ПРОГРЕССА (ДОСТУПЕН ВСЕМ) -->
     <div class="card">
       <div class="between">
-        <h3>Кривая прогресса по номерам сессий (накопительный итог фишек)</h3>
+        <h3>Прогресс по номерам сессий (фишки)</h3>
         <div class="flex">
-          <button type="button" class="secondary" onclick="toggleAllPlayers(true)">Выбрать всех</button>
-          <button type="button" class="secondary" onclick="toggleAllPlayers(false)">Снять выбор</button>
+          <button type="button" class="secondary" onclick="setChecks(true)">Все</button>
+          <button type="button" class="secondary" onclick="setChecks(false)">Снять</button>
         </div>
       </div>
-      <div id="playerCheckboxes" class="flex" style="margin: 12px 0;"></div>
-      <div style="height: 360px; position: relative;">
-        <canvas id="progressChart"></canvas>
+      <div id="chkList" class="flex" style="margin: 12px 0;"></div>
+      <div style="height: 350px; position: relative;">
+        <canvas id="mainChart"></canvas>
       </div>
     </div>
 
-    <!-- БЛОК 2: СРАВНЕНИЕ СЕССИЙ (ТЕКУЩАЯ / ПРОШЛАЯ / СУММА ПРОШЕДШИХ) -->
     <div class="card">
       <div class="between" style="margin-bottom: 14px;">
-        <h3>Детальное сравнение сессий игрока</h3>
-        <select id="comparePlayerSelect" onchange="renderComparison()"></select>
+        <h3>Сравнение сессий игрока</h3>
+        <select id="selCompare" onchange="drawCompare()"></select>
       </div>
-      <div id="comparisonCards" class="grid-3"></div>
-      <div style="margin-top: 20px; overflow-x: auto;">
-        <h4>История сессий выбранного игрока</h4>
+      <div id="cmpCards" class="grid-3"></div>
+      <div style="margin-top: 18px; overflow-x: auto;">
         <table>
           <thead>
             <tr>
-              <th>№ сессии</th>
+              <th>№</th>
               <th>Дата</th>
               <th>Исход</th>
-              <th>Закупка (Buy-in)</th>
-              <th>Итог (Coins Out)</th>
-              <th>Профит (фишки)</th>
-              <th>Время (ч)</th>
-              <th>Фишек / час</th>
+              <th>Закупка</th>
+              <th>Выход</th>
+              <th>Профит</th>
+              <th>Часы</th>
+              <th>Фишек/ч</th>
             </tr>
           </thead>
-          <tbody id="playerSessionsTable"></tbody>
+          <tbody id="tblHistory"></tbody>
         </table>
       </div>
     </div>
 
-    <!-- БЛОК 3: ОБЩАЯ ТАБЛИЦА ВСЕХ ИГРОКОВ -->
     <div class="card" style="overflow-x: auto;">
-      <h3>Сводный рейтинг игроков клуба</h3>
+      <h3>Общий рейтинг игроков</h3>
       <table>
         <thead>
           <tr>
             <th>Игрок</th>
-            <th>Сыграно сессий</th>
-            <th>Побед / Поражений</th>
-            <th>Винрейт (%)</th>
-            <th>Общий профит (фишки)</th>
-            <th>Всего часов</th>
-            <th>Средний профит / час</th>
+            <th>Сессий</th>
+            <th>Победы / Поражения</th>
+            <th>Винрейт</th>
+            <th>Итого фишек</th>
+            <th>Часы</th>
+            <th>Фишек/ч</th>
           </tr>
         </thead>
-        <tbody id="summaryTable"></tbody>
+        <tbody id="tblRating"></tbody>
       </table>
     </div>
 
-    <!-- БЛОК 4: ПАНЕЛЬ ADMIN И SUPERADMIN (ДОБАВЛЕНИЕ ИГРОКОВ И СЕССИЙ) -->
-    <div id="adminPanel" class="card hidden">
-      <h3>Панель администратора: запись результатов</h3>
+    <div id="boxAdmin" class="card hidden">
+      <h3>Панель администратора</h3>
       <div class="grid-3">
         <div>
-          <h4>1. Добавить нового игрока (лимит 30)</h4>
+          <h4>Новый игрок (до 30)</h4>
           <div class="flex">
-            <input type="text" id="newPlayerName" placeholder="Игровой никнейм" />
-            <button type="button" onclick="createPlayer()">Добавить игрока</button>
+            <input type="text" id="inNewPlayer" placeholder="Никнейм" />
+            <button type="button" onclick="addNewPlayer()">Добавить</button>
           </div>
         </div>
         <div style="grid-column: span 2;">
-          <h4>2. Записать сыгранную сессию</h4>
+          <h4>Запись сессии</h4>
           <div class="flex">
-            <select id="sessionPlayerSelect"></select>
-            <input type="date" id="sessionDate" />
-            <input type="number" id="sessionBuyIn" placeholder="Закупка (фишки)" />
-            <input type="number" id="sessionCoinsOut" placeholder="Выход (фишки)" />
-            <input type="number" step="0.1" id="sessionHours" placeholder="Часы (напр. 3.5)" />
-            <button type="button" onclick="createSession()">Сохранить сессию</button>
+            <select id="selSessPlayer"></select>
+            <input type="date" id="inSessDate" />
+            <input type="number" id="inBuyIn" placeholder="Закупка" />
+            <input type="number" id="inCoinsOut" placeholder="Выход" />
+            <input type="number" step="0.1" id="inHours" placeholder="Часы" />
+            <button type="button" onclick="addNewSession()">Сохранить</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- БЛОК 5: ПАНЕЛЬ SUPERADMIN (БЕЗОПАСНОЕ УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЯМИ) -->
-    <div id="superAdminPanel" class="card hidden">
-      <h3>Панель суперадмина: пользователи, роли и блокировки</h3>
-      <p class="muted">Пароли хранятся только в виде SHA-256 хэшей. Чтобы изменить роль или заблокировать пользователя, нажмите «Изменить» в таблице ниже.</p>
-      <div class="flex" style="margin-bottom: 16px;">
-        <input type="hidden" id="uEditHash" />
-        <input type="email" id="uEmail" placeholder="Email нового пользователя" />
-        <input type="text" id="uPass" placeholder="Клубный пароль" />
-        <button type="button" class="secondary" onclick="genPassword()">Сгенерировать пароль</button>
-        <select id="uRole">
-          <option value="player">Обычный пользователь (player)</option>
-          <option value="admin">Администратор (admin)</option>
+    <div id="boxSuper" class="card hidden">
+      <h3>Управление пользователями (Суперадмин)</h3>
+      <div class="flex" style="margin-bottom: 14px;">
+        <input type="hidden" id="editHash" />
+        <input type="email" id="uMail" placeholder="Email" />
+        <input type="text" id="uPwd" placeholder="Пароль" />
+        <button type="button" class="secondary" onclick="makePwd()">Сгенерировать</button>
+        <select id="uRoleSel">
+          <option value="player">player</option>
+          <option value="admin">admin</option>
         </select>
-        <select id="uPlayerLink">
-          <option value="">Без привязки к игроку</option>
+        <select id="uLinkSel">
+          <option value="">Без привязки</option>
         </select>
-        <label class="pill"><input type="checkbox" id="uBlocked" /> Заблокирован</label>
-        <button type="button" onclick="saveUserAccount()">Сохранить</button>
-        <button type="button" class="secondary" onclick="resetUserForm()">Сброс</button>
+        <label class="pill"><input type="checkbox" id="uBlk" /> Блок</label>
+        <button type="button" onclick="saveUser()">Сохранить</button>
+        <button type="button" class="secondary" onclick="clearUserForm()">Сброс</button>
       </div>
       <table>
         <thead>
           <tr>
-            <th>Email (маска)</th>
+            <th>Email</th>
             <th>Роль</th>
-            <th>Привязанный игрок</th>
+            <th>Игрок</th>
             <th>Статус</th>
             <th>Действия</th>
           </tr>
         </thead>
-        <tbody id="usersTable"></tbody>
+        <tbody id="tblUsers"></tbody>
       </table>
     </div>
-
   </div>
 </div>
 
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbxsfRW5dKPsSB-sGf8ZnIdMowMtQo5nfh1XxFo8UyJ77YwCBsFJiAw8fzzMGkNrGs8QRA/exec'';
 
-  let currentUser = null;
-  let state = { players: [], sessions: [], users: [] };
-  let chartInstance = null;
-  const COLORS = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#a855f7','#ec4899','#14b8a6','#f97316','#6366f1','#84cc16'];
+  let me = null;
+  let db = { players: [], sessions: [], users: [] };
+  let chartObj = null;
+  const PALETTE = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#a855f7','#ec4899','#14b8a6','#f97316','#6366f1','#84cc16'];
 
-  async function apiCall(action, payload = {}) {
+  async function callApi(action, payload = {}) {
     try {
-      const auth = JSON.parse(localStorage.getItem('poker_auth') || '{}');
-      const res = await fetch(API_URL, {
+      const auth = JSON.parse(localStorage.getItem('hgc_auth') || '{}');
+      const r = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action, auth, payload })
       });
-      return await res.json();
-    } catch (err) {
-      return { ok: false, error: 'Ошибка соединения с сервером: ' + err.message };
+      return await r.json();
+    } catch (e) {
+      return { ok: false, error: 'Ошибка сети: ' + e.message };
     }
   }
 
-  async function handleLogin() {
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPass').value;
-    const errEl = document.getElementById('loginError');
-
+  async function doLogin() {
+    const email = document.getElementById('inEmail').value.trim();
+    const password = document.getElementById('inPass').value;
+    const err = document.getElementById('errBox');
     if (!email || !password) {
-      errEl.innerText = 'Введите email и пароль';
+      err.innerText = 'Заполните оба поля';
       return;
     }
 
-    errEl.style.color = '#94a3b8';
-    errEl.innerText = 'Проверка доступа...';
-    localStorage.setItem('poker_auth', JSON.stringify({ email, password }));
+    err.style.color = '#94a3b8';
+    err.innerText = 'Выполняется вход...';
+    localStorage.setItem('hgc_auth', JSON.stringify({ email, password }));
 
-    const res = await apiCall('login');
+    const res = await callApi('login');
     if (!res.ok) {
-      errEl.style.color = '#ef4444';
-      errEl.innerText = res.error || 'Ошибка входа';
-      localStorage.removeItem('poker_auth');
+      err.style.color = '#ef4444';
+      err.innerText = res.error || 'Неверные данные';
+      localStorage.removeItem('hgc_auth');
       return;
     }
-    errEl.innerText = '';
-    currentUser = res.user;
-    initApp();
+    err.innerText = '';
+    me = res.user;
+    startApp();
   }
 
-  function logout() {
-    localStorage.removeItem('poker_auth');
+  function doLogout() {
+    localStorage.removeItem('hgc_auth');
     location.reload();
   }
 
-  async function initApp() {
-    document.getElementById('loginView').classList.add('hidden');
-    document.getElementById('appView').classList.remove('hidden');
+  async function startApp() {
+    document.getElementById('loginBox').classList.add('hidden');
+    document.getElementById('mainBox').classList.remove('hidden');
+    document.getElementById('lblEmail').innerText = me.maskedEmail;
+    document.getElementById('lblRole').innerText = me.role;
+    document.getElementById('inSessDate').value = new Date().toISOString().slice(0, 10);
+
+    if (me.role === 'admin' || me.role === 'superadmin') {
+      document.getElementById('boxAdmin').classList.remove('hidden');
+    }
+    if (me.role === 'superadmin') {
+      document.getElementById('boxSuper').classList.remove('hidden');
+    }
+    await refreshAll();
+  }
+
+  async function refreshAll() {
+    const res = await callApi('getData');
+    if (!res.ok) return alert(res.error);
+    db.players = res.players || [];
+    db.sessions = res.sessions || [];
+    db.users = res.users || [];
+
+    fillControls();
+    drawChart();
+    drawCompare();
+    drawRating();
+    if (me.role === 'superadmin') drawUsers();
+  }
+
+  function fillControls() {
+    const cList = document.getElementById('chkList');
+    const sCmp = document.getElementById('selCompare');
+    const sSes = document.getElementById('selSessPlayer');
+    const sLnk = document.getElementById('uLinkSel');
+
+    const oldVal = sCmp.value;
+    cList.innerHTML = '';
+    sCmp.innerHTML = '';
+    sSes.innerHTML = '';
+        sLnk.innerHTML = '<option value="">Без привязки</option>';
+
+    db.players.forEach(p => {
+      cList.innerHTML += `<label class="pill"><input type="checkbox" class="cb-pl" value="${p.id}" checked onchange="drawChart()"> ${p.name}</label>`;
+      const o = `<option value="${p.id}">${p.name}</option>`;
+      sCmp.innerHTML += o;
+      sSes.innerHTML += o;
+      sLnk.innerHTML += o;
+    });
+
+    if (oldVal) sCmp.value = oldVal;
+    else if (me.player_id) sCmp.value = me.player_id;
+  }
+
+  function setChecks(flag) {
+    document.querySelectorAll('.cb-pl').forEach(el => el.checked = flag);
+    drawChart();
+  }
+
+  function drawChart() {
+    const ids = Array.from(document.querySelectorAll('.cb-pl:checked')).map(el => el.value);
+    let maxLen = 0;
+
+    const sets = ids.map((pid, i) => {
+      const pl = db.players.find(x => x.id === pid);
+      const list = db.sessions.filter(s => s.player_id === pid).sort((a, b) => a.session_num - b.session_num);
+      if (list.length > maxLen) maxLen = list.length;
+
+      let sum = 0;
+      const arr = [0];
+      list.forEach(s => { sum += s.net_coins; arr.push(sum); });
+
+      return {
+        label: pl ? pl.name : pid,
+        data: arr,
+        borderColor: PALETTE[i % PALETTE.length],
+        backgroundColor: PALETTE[i % PALETTE.length],
+        tension: 0.25,
+        fill: false
+      };
+    });
+
+    const labels = Array.from({ length: maxLen + 1 }, (_, i) => i === 0 ? 'Старт' : `Игра #${i}`);
+    if (chartObj) chartObj.destroy();
+    chartObj = new Chart(document.getElementById('mainChart').getContext('2d'), {
+      type: 'line',
+      data: { labels, datasets: sets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#f8fafc' } } },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+          y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+        }
+      }
+    });
+  }
+
+  function badgeNum(v) {
+    const c = v > 0 ? 'pos' : (v < 0 ? 'neg' : '');
+    return `<span class="${c}">${v > 0 ? '+' : ''}${v}</span>`;
+  }
+
+  function drawCompare() {
+    const pid = document.getElementById('selCompare').value;
+    const box = document.getElementById('cmpCards');
+    const tb = document.getElementById('tblHistory');
+    if (!pid) { box.innerHTML = '<div class="muted">Пока нет игроков</div>'; tb.innerHTML = ''; return; }
+
+    const list = db.sessions.filter(s => s.player_id === pid).sort((a, b) => a.session_num - b.session_num);
+    const cur = list[list.length - 1] || null;
+    const prv = list[list.length - 2] || null;
+    const old = list.slice(0, -1);
+
+    const oldSum = old.reduce((a, s) => a + s.net_coins, 0);
+    const oldHrs = old.reduce((a, s) => a + s.duration_hours, 0);
+    const allSum = oldSum + (cur ? cur.net_coins : 0);
+
+    box.innerHTML = `
+      <div class="card" style="margin:0; background:#0f172a;">
+        <div class="muted">1. Текущая сессия ${cur ? '#' + cur.session_num : ''}</div>
+        <div style="font-size:22px; margin:8px 0;">${cur ? badgeNum(cur.net_coins) + ' фишек' : '—'}</div>
+        <div class="muted">Время: ${cur ? cur.duration_hours + ' ч' : '—'} | Выход/Вход: ${cur ? cur.coins_out + '/' + cur.buy_in : '—'}</div>
+      </div>
+      <div class="card" style="margin:0; background:#0f172a;">
+        <div class="muted">2. Прошлая сессия ${prv ? '#' + prv.session_num : ''}</div>
+        <div style="font-size:22px; margin:8px 0;">${prv ? badgeNum(prv.net_coins) + ' фишек' : '—'}</div>
+        <div class="muted">Дельта с текущей: ${cur && prv ? badgeNum(cur.net_coins - prv.net_coins) : '—'}</div>
+      </div>
+      <div class="card" style="margin:0; background:#0f172a;">
+        <div class="muted">3. Сумма прошлых (${old.length} игр)</div>
+        <div style="font-size:22px; margin:8px 0;">${badgeNum(oldSum)} фишек</div>
+        <div class="muted">Всего с текущей: ${badgeNum(allSum)} (${(oldHrs + (cur ? cur.duration_hours : 0)).toFixed(1)} ч)</div>
+      </div>`;
+
+    tb.innerHTML = [...list].reverse().map(s => {
+      const rate = s.duration_hours > 0 ? Math.round(s.net_coins / s.duration_hours) : 0;
+      return `<tr>
+        <td>#${s.session_num}</td>
+        <td>${String(s.date).slice(0, 10)}</td>
+        <td>${s.is_win ? '<span class="pos">Победа</span>' : '<span class="neg">Минус</span>'}</td>
+        <td>${s.buy_in}</td>
+        <td>${s.coins_out}</td>
+        <td>${badgeNum(s.net_coins)}</td>
+        <td>${s.duration_hours}</td>
+        <td>${badgeNum(rate)}</td>
+      </tr>`;
+    }).join('');
+  }
+  function drawRating() {
+    document.getElementById('tblRating').innerHTML = db.players.map(p => {
+      const list = db.sessions.filter(s => s.player_id === p.id);
+      const cnt = list.length;
+      const win = list.filter(s => s.is_win).length;
+      const wr = cnt ? Math.round((win / cnt) * 100) : 0;
+      const sum = list.reduce((a, s) => a + s.net_coins, 0);
+      const hrs = list.reduce((a, s) => a + s.duration_hours, 0);
+      const rate = hrs > 0 ? Math.round(sum / hrs) : 0;
+      return `<tr>
+        <td><b>${p.name}</b></td><td>${cnt}</td><td>${win} / ${cnt - win}</td><td>${wr}%</td>
+        <td>${badgeNum(sum)}</td><td>${hrs.toFixed(1)} ч</td><td>${badgeNum(rate)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function drawUsers() {
+    document.getElementById('tblUsers').innerHTML = db.users.map(u => {
+      const pl = db.players.find(x => x.id === u.player_id);
+      return `<tr>
+        <td>${u.maskedEmail}</td>
+        <td><span class="badge">${u.role}</span></td>
+        <td>${pl ? pl.name : '—'}</td>
+        <td>${u.blocked ? '<span class="neg">Блок</span>' : '<span class="pos">Активен</span>'}</td>
+        <td>
+          <button type="button" class="secondary" onclick="editUsr('${u.emailHash}')">Изм.</button>
+          ${u.role !== 'superadmin' ? `<button type="button" class="danger" onclick="delUsr('${u.emailHash}','${u.maskedEmail}')">Удал.</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function makePwd() {
+    const s = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#';
+    let out = '';
+    for (let i = 0; i < 10; i++) out += s[Math.floor(Math.random() * s.length)];
+    document.getElementById('uPwd').value = out;
+  }
+
+  function editUsr(h) {
+    const u = db.users.find(x => x.emailHash === h);
+    if (!u) return;
+    document.getElementById('editHash').value = u.emailHash;
+    document.getElementById('uMail').value = '';
+    document.getElementById('uMail').placeholder = u.maskedEmail;
+    document.getElementById('uPwd').value = '';
+    document.getElementById('uRoleSel').value = u.role === 'superadmin' ? 'admin' : u.role;
+    document.getElementById('uLinkSel').value = u.player_id;
+    document.getElementById('uBlk').checked = u.blocked;
+  }
+
+  function clearUserForm() {
+    document.getElementById('editHash').value = '';
+    document.getElementById('uMail').value = '';
+    document.getElementById('uMail').placeholder = 'Email';
+    document.getElementById('uPwd').value = '';
+    document.getElementById('uRoleSel').value = 'player';
+    document.getElementById('uLinkSel').value = '';
+    document.getElementById('uBlk').checked = false;
+  }
+
+  async function addNewPlayer() {
+    const name = document.getElementById('inNewPlayer').value.trim();
+    if (!name) return alert('Введите никнейм');
+    const r = await callApi('addPlayer', { name });
+    if (!r.ok) return alert(r.error);
+    document.getElementById('inNewPlayer').value = '';
+    await refreshAll();
+  }
+
+  async function addNewSession() {
+    const payload = {
+      player_id: document.getElementById('selSessPlayer').value,
+      date: document.getElementById('inSessDate').value,
+      buy_in: document.getElementById('inBuyIn').value,
+      coins_out: document.getElementById('inCoinsOut').value,
+      duration_hours: document.getElementById('inHours').value || 0
+    };
+    if (!payload.player_id || payload.buy_in === '' || payload.coins_out === '') return alert('Заполните поля');
+    const r = await callApi('addSession', payload);
+    if (!r.ok) return alert(r.error);
+    document.getElementById('inBuyIn').value = '';
+    document.getElementById('inCoinsOut').value = '';
+    document.getElementById('inHours').value = '';
+    await refreshAll();
+  }
+
+  async function saveUser() {
+    const payload = {
+      emailHash: document.getElementById('editHash').value,
+      email: document.getElementById('uMail').value.trim(),
+      password: document.getElementById('uPwd').value.trim(),
+      role: document.getElementById('uRoleSel').value,
+      player_id: document.getElementById('uLinkSel').value,
+      blocked: document.getElementById('uBlk').checked
+    };
+    if (!payload.emailHash && (!payload.email || !payload.password)) return alert('Укажите email и пароль');
+    const r = await callApi('saveUser', payload);
+    if (!r.ok) return alert(r.error);
+    clearUserForm();
+    await refreshAll();
+  }
+
+  async function delUsr(emailHash, m) {
+    if (!confirm('Удалить ' + m + '?')) return;
+    const r = await callApi('deleteUser', { emailHash });
+    if (!r.ok) return alert(r.error);
+    await refreshAll();
+  }
+
+  (async function () {
+    if (localStorage.getItem('hgc_auth')) {
+      const r = await callApi('login');
+      if (r.ok) { me = r.user; startApp(); }
+    }
+  })();
+</script>
+</body>
+</html>
+
