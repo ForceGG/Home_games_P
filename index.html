@@ -87,6 +87,7 @@
               <th>Профит</th>
               <th>Часы</th>
               <th>Фишек/ч</th>
+              <th>Действия</th>
             </tr>
           </thead>
           <tbody id="tblHistory"></tbody>
@@ -125,12 +126,14 @@
         <div style="grid-column: span 2;">
           <h4>Запись сессии</h4>
           <div class="flex">
+            <input type="hidden" id="editSessId" />
             <select id="selSessPlayer"></select>
             <input type="date" id="inSessDate" />
             <input type="number" id="inBuyIn" placeholder="Закупка" />
             <input type="number" id="inCoinsOut" placeholder="Выход" />
             <input type="number" step="0.1" id="inHours" placeholder="Часы" />
             <button type="button" onclick="addNewSession()">Сохранить</button>
+            <button type="button" class="secondary" onclick="cancelEditSession()">Отмена</button>
           </div>
         </div>
       </div>
@@ -401,8 +404,12 @@
         <div class="muted">Всего с текущей: ${badgeNum(allSum)} (${(oldHrs + (cur ? cur.duration_hours : 0)).toFixed(1)} ч)</div>
       </div>`;
 
+    const canEdit = (me.role === 'admin' || me.role === 'superadmin');
     tb.innerHTML = [...list].reverse().map(s => {
       const rate = s.duration_hours > 0 ? Math.round(s.net_coins / s.duration_hours) : 0;
+      const btns = canEdit
+        ? `<button type="button" class="secondary" onclick="startEditSession('${s.id}')">Изм.</button> <button type="button" class="danger" onclick="removeSession('${s.id}', ${s.session_num})">Удал.</button>`
+        : '—';
       return `<tr>
         <td>#${s.session_num}</td>
         <td>${String(s.date).slice(0, 10)}</td>
@@ -412,6 +419,7 @@
         <td>${badgeNum(s.net_coins)}</td>
         <td>${s.duration_hours}</td>
         <td>${badgeNum(rate)}</td>
+        <td>${btns}</td>
       </tr>`;
     }).join('');
   }
@@ -485,8 +493,31 @@
     await refreshAll();
   }
 
+  function startEditSession(id) {
+    const s = db.sessions.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('editSessId').value = s.id;
+    document.getElementById('selSessPlayer').value = s.player_id;
+    document.getElementById('selSessPlayer').disabled = true;
+    document.getElementById('inSessDate').value = String(s.date).slice(0, 10);
+    document.getElementById('inBuyIn').value = s.buy_in;
+    document.getElementById('inCoinsOut').value = s.coins_out;
+    document.getElementById('inHours').value = s.duration_hours;
+    document.getElementById('boxAdmin').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function cancelEditSession() {
+    document.getElementById('editSessId').value = '';
+    document.getElementById('selSessPlayer').disabled = false;
+    document.getElementById('inBuyIn').value = '';
+    document.getElementById('inCoinsOut').value = '';
+    document.getElementById('inHours').value = '';
+  }
+
   async function addNewSession() {
+    const editId = document.getElementById('editSessId').value;
     const payload = {
+      id: editId,
       player_id: document.getElementById('selSessPlayer').value,
       date: document.getElementById('inSessDate').value,
       buy_in: document.getElementById('inBuyIn').value,
@@ -494,13 +525,19 @@
       duration_hours: document.getElementById('inHours').value || 0
     };
     if (!payload.player_id || payload.buy_in === '' || payload.coins_out === '') return alert('Заполните поля');
-    const r = await callApi('addSession', payload);
+    const r = await callApi(editId ? 'editSession' : 'addSession', payload);
     if (!r.ok) return alert(r.error);
-    document.getElementById('inBuyIn').value = '';
-    document.getElementById('inCoinsOut').value = '';
-    document.getElementById('inHours').value = '';
+    cancelEditSession();
     await refreshAll();
   }
+
+  async function removeSession(id, num) {
+    if (!confirm('Удалить сессию #' + num + '? Номера следующих сессий пересчитаются автоматически.')) return;
+    const r = await callApi('deleteSession', { id });
+    if (!r.ok) return alert(r.error);
+    await refreshAll();
+  }
+
 
   async function saveUser() {
     const payload = {
