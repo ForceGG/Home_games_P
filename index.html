@@ -121,6 +121,15 @@
           <div class="flex">
             <input type="text" id="inNewPlayer" placeholder="Никнейм" />
             <button type="button" onclick="addNewPlayer()">Добавить</button>
+                    <div>
+          <h4>Управление игроками (до 30)</h4>
+          <div class="flex" style="margin-bottom: 10px;">
+            <input type="text" id="inNewPlayer" placeholder="Никнейм" />
+            <button type="button" onclick="addNewPlayer()">Добавить</button>
+          </div>
+          <div id="adminPlayersList" style="max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px;"></div>
+        </div>
+
           </div>
         </div>
         <div style="grid-column: span 2;">
@@ -252,6 +261,8 @@
     drawChart();
     drawCompare();
     drawRating();
+    if (me.role === 'admin' || me.role === 'superadmin') drawAdminPlayers();
+
     if (me.role === 'superadmin') drawUsers();
   }
 
@@ -492,6 +503,39 @@
     document.getElementById('inNewPlayer').value = '';
     await refreshAll();
   }
+  function drawAdminPlayers() {
+  const box = document.getElementById('adminPlayersList');
+  if (!box) return;
+  if (!db.players.length) {
+    box.innerHTML = '<div class="muted">Список игроков пуст</div>';
+    return;
+  }
+  box.innerHTML = db.players.map(p => `
+    <div class="between" style="padding: 6px 4px; border-bottom: 1px solid var(--border);">
+      <span><b>${p.name}</b></span>
+      <div class="flex" style="gap: 6px;">
+        <button type="button" class="secondary" style="padding: 4px 8px; font-size: 12px;" onclick="renamePlayer('${p.id}', '${p.name.replace(/'/g, "\\'")}')">Переим.</button>
+        <button type="button" class="danger" style="padding: 4px 8px; font-size: 12px;" onclick="removePlayer('${p.id}', '${p.name.replace(/'/g, "\\'")}')">Удал.</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function renamePlayer(id, oldName) {
+  const newName = prompt('Введите новое имя для игрока:', oldName);
+  if (!newName || newName.trim() === '' || newName.trim() === oldName) return;
+  const r = await callApi('editPlayer', { id, name: newName.trim() });
+  if (!r.ok) return alert(r.error);
+  await refreshAll();
+}
+
+async function removePlayer(id, name) {
+  if (!confirm(`Удалить игрока «${name}» и ВСЕ его записанные сессии? Это действие необратимо.`)) return;
+  const r = await callApi('deletePlayer', { id });
+  if (!r.ok) return alert(r.error);
+  await refreshAll();
+}
+
 
   function startEditSession(id) {
     const s = db.sessions.find(x => x.id === id);
