@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Home Games Club — Учёт фишек</title>
    <style>
+     .chart-wrap { height: 350px; position: relative; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 768px) {
+  body { padding: 10px; }
+  .card { padding: 14px; margin-bottom: 14px; }
+  #loginBox { margin: 24px auto !important; }
+  #loginBox input, #selCompare { font-size: 16px; }
+  .header-card, .chart-header, .compare-header { flex-direction: column; align-items: stretch; }
+  .header-actions, .chart-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .chart-wrap { height: 280px; }
+  #selCompare { width: 100%; }
+  #cmpCards { grid-template-columns: 1fr; }
+  .player-table th, .player-table td { padding: 8px 10px; font-size: 13px; white-space: nowrap; }
+  .player-table th:first-child, .player-table td:first-child { position: sticky; left: 0; background: var(--card); z-index: 2; border-right: 1px solid var(--border); }
+}
+
     :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --green: #22c55e; --red: #ef4444; --border: #334155; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
@@ -44,39 +60,41 @@
   </div>
 
   <div id="mainBox" class="hidden">
-    <div class="card between">
+    <div class="card between header-card">
       <div>
         <h2 style="margin-bottom:4px;">Home Games Club — Статистика в фишках</h2>
         <span class="muted">Аккаунт: <b id="lblEmail"></b> (<span id="lblRole" class="badge"></span>)</span>
       </div>
-      <div class="flex">
+      <div class="flex header-actions">
         <button type="button" class="secondary" onclick="refreshAll()">Обновить</button>
         <button type="button" class="danger" onclick="doLogout()">Выйти</button>
       </div>
     </div>
 
+
     <div class="card">
-      <div class="between">
+      <div class="between chart-header">
         <h3>Прогресс по номерам сессий (фишки)</h3>
-        <div class="flex">
+        <div class="flex chart-actions">
           <button type="button" class="secondary" onclick="setChecks(true)">Все</button>
           <button type="button" class="secondary" onclick="setChecks(false)">Снять</button>
         </div>
       </div>
       <div id="chkList" class="flex" style="margin: 12px 0;"></div>
-      <div style="height: 350px; position: relative;">
+      <div class="chart-wrap">
         <canvas id="mainChart"></canvas>
       </div>
     </div>
 
+
     <div class="card">
-      <div class="between" style="margin-bottom: 14px;">
+      <div class="between compare-header" style="margin-bottom: 14px;">
         <h3>Сравнение сессий игрока</h3>
         <select id="selCompare" onchange="drawCompare()"></select>
       </div>
       <div id="cmpCards" class="grid-3"></div>
-      <div style="margin-top: 18px; overflow-x: auto;">
-        <table>
+      <div class="table-wrap" style="margin-top: 18px;">
+        <table class="player-table">
           <thead>
             <tr>
               <th>№</th>
@@ -95,22 +113,24 @@
       </div>
     </div>
 
-    <div class="card" style="overflow-x: auto;">
+    <div class="card">
       <h3>Общий рейтинг игроков</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Игрок</th>
-            <th>Сессий</th>
-            <th>Победы / Поражения</th>
-            <th>Винрейт</th>
-            <th>Итого фишек</th>
-            <th>Часы</th>
-            <th>Фишек/ч</th>
-          </tr>
-        </thead>
-        <tbody id="tblRating"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="player-table">
+          <thead>
+            <tr>
+              <th>Игрок</th>
+              <th>Сессий</th>
+              <th>Победы / Поражения</th>
+              <th>Винрейт</th>
+              <th>Итого фишек</th>
+              <th>Часы</th>
+              <th>Фишек/ч</th>
+            </tr>
+          </thead>
+          <tbody id="tblRating"></tbody>
+        </table>
+      </div>
     </div>
 
     <div id="boxAdmin" class="card hidden">
