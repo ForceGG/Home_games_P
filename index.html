@@ -334,7 +334,7 @@
       const list = db.sessions.filter(s => s.player_id === pid).sort((a, b) => a.session_num - b.session_num);
       if (list.length > maxLen) maxLen = list.length;
       let sum = 0;
-      const pts =;
+      const pts = [0];
       list.forEach(s => {
         sum += s.net_coins;
         pts.push(sum);
