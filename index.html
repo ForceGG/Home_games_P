@@ -8,14 +8,15 @@
      .chart-wrap { height: 350px; position: relative; }
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     @media (max-width: 768px) {
-      #boxAdmin, #boxSuper { display: none !important; }
+     #boxAdmin, #boxSuper { display: none !important; }
       body { padding: 10px; }
   .card { padding: 14px; margin-bottom: 14px; }
   #loginBox { margin: 24px auto !important; }
   #loginBox input, #selCompare { font-size: 16px; }
   .header-card, .chart-header, .compare-header { flex-direction: column; align-items: stretch; }
   .header-actions, .chart-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-  .chart-wrap { height: 280px; }
+        .chart-wrap { height: 280px; width: 100%; max-width: 100%; overflow: hidden; }
+      #mainChart { display: block; width: 100% !important; height: 100% !important; }
   #selCompare { width: 100%; }
   #cmpCards { grid-template-columns: 1fr; }
   .player-table th, .player-table td { padding: 8px 10px; font-size: 13px; white-space: nowrap; }
@@ -310,19 +311,22 @@
     drawChart();
   }
 
-  function drawChart() {
+    function drawChart() {
     const ids = Array.from(document.querySelectorAll('.cb-pl:checked')).map(n => n.value);
     const canvas = document.getElementById('mainChart');
+    const wrap = canvas.parentElement;
     const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.parentElement.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
+    const W = wrap.clientWidth;
+    const H = wrap.clientHeight;
+    if (!W || !H) return;
+
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
     ctx.scale(dpr, dpr);
 
-    const W = rect.width, H = rect.height;
-    const pad = { top: 28, right: 24, bottom: 34, left: 60 };
-    ctx.clearRect(0, 0, W, H);
+    const isMob = W < 540;
+    ctx.font = isMob ? '11px system-ui' : '12px system-ui';
 
     let maxLen = 1, minVal = 0, maxVal = 100;
     const series = ids.map((pid, i) => {
@@ -330,7 +334,7 @@
       const list = db.sessions.filter(s => s.player_id === pid).sort((a, b) => a.session_num - b.session_num);
       if (list.length > maxLen) maxLen = list.length;
       let sum = 0;
-      const pts = [0];
+      const pts =;
       list.forEach(s => {
         sum += s.net_coins;
         pts.push(sum);
@@ -341,6 +345,24 @@
     });
 
     if (minVal === maxVal) { minVal -= 100; maxVal += 100; }
+
+    const leftPad = isMob ? 46 : 60;
+    const rightPad = isMob ? 12 : 24;
+    let legX = leftPad, legY = 8;
+    const legItems = series.map(s => {
+      const itemW = ctx.measureText(s.name).width + 24;
+      if (legX + itemW > W - rightPad && legX > leftPad) {
+        legX = leftPad;
+        legY += 18;
+      }
+      const pos = { x: legX, y: legY, s };
+      legX += itemW;
+      return pos;
+    });
+
+    const pad = { top: series.length ? legY + 22 : 20, right: rightPad, bottom: 28, left: leftPad };
+    ctx.clearRect(0, 0, W, H);
+
     const range = maxVal - minVal;
     const plotW = W - pad.left - pad.right;
     const plotH = H - pad.top - pad.bottom;
@@ -349,14 +371,13 @@
 
     ctx.strokeStyle = '#334155';
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '12px system-ui';
     ctx.lineWidth = 1;
 
     for (let g = 0; g <= 4; g++) {
       const val = Math.round(minVal + (range * g) / 4);
       const y = toY(val);
       ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
-      ctx.fillText(val, 8, y + 4);
+      ctx.fillText(val, 4, y + 4);
     }
 
     const zeroY = toY(0);
@@ -365,16 +386,24 @@
     ctx.beginPath(); ctx.moveTo(pad.left, zeroY); ctx.lineTo(W - pad.right, zeroY); ctx.stroke();
     ctx.setLineDash([]);
 
-    for (let i = 0; i <= maxLen; i++) {
+    const step = Math.max(1, Math.ceil((maxLen + 1) / Math.max(3, Math.floor(plotW / 38))));
+    for (let i = 0; i <= maxLen; i += step) {
       const x = toX(i);
-      ctx.fillText(i === 0 ? 'Старт' : '#' + i, x - 12, H - 10);
+      const label = i === 0 ? '0' : '#' + i;
+      ctx.fillText(label, x - (ctx.measureText(label).width / 2), H - 8);
     }
 
-    let legX = pad.left;
+    legItems.forEach(({ x, y, s }) => {
+      ctx.fillStyle = s.color;
+      ctx.fillRect(x, y, 10, 10);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(s.name, x + 14, y + 9);
+    });
+
     series.forEach(s => {
       ctx.strokeStyle = s.color;
       ctx.fillStyle = s.color;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = isMob ? 2 : 2.5;
       ctx.beginPath();
       s.pts.forEach((v, idx) => {
         const x = toX(idx), y = toY(v);
@@ -383,15 +412,15 @@
       ctx.stroke();
 
       s.pts.forEach((v, idx) => {
-        ctx.beginPath(); ctx.arc(toX(idx), toY(v), 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(toX(idx), toY(v), isMob ? 3 : 4, 0, Math.PI * 2); ctx.fill();
       });
-
-      ctx.fillRect(legX, 8, 12, 12);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(s.name, legX + 16, 18);
-      legX += ctx.measureText(s.name).width + 34;
     });
   }
+
+  window.addEventListener('resize', () => {
+    if (!document.getElementById('mainBox').classList.contains('hidden')) drawChart();
+  });
+
 
   function badgeNum(v) {
     const c = v > 0 ? 'pos' : (v < 0 ? 'neg' : '');
